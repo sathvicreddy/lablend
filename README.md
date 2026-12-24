@@ -97,19 +97,34 @@ The tests call the real API against a separate `lablend_test` database, which is
 ## Known limitations
 
 - There is no login, so the API only accepts connections from the same machine.
-- Returning an item updates the loan and then the item count. A server crash between the two would leave the count one too high. A MongoDB transaction would fix this but needs a replica set.
+- Lending and returning each update the item count and the loan separately. A server crash between the two would leave the count one too high, so a unit looks unavailable when it is free. A MongoDB transaction would fix this but needs a replica set.
 - "Today" is the server's date, so the server should run in the lab's time zone.
 - The React interface was checked by hand. It has no automated tests.
 
 ## AI development experience
 
-The first version of this project was built with Claude Code.
+I used two AI tools:
 
-<!-- TODO before submitting: replace this section's entries with what you really did in Code0. Add 3 to 5. -->
+- **Claude Code** built the first version of the app and its tests, and helped me review Code0's work.
+- **Code0** (the CodeZero VS Code extension) was used for the three tasks below: understanding the code, testing and building a feature.
 
-### Code0 task 1: TODO
+### Code0 task 1: Understanding the lending flow
 
-- **What I asked Code0 to do:** TODO
-- **How it helped:** TODO
-- **What I checked myself:** TODO
-- **Outcome:** TODO
+- **What I asked Code0 to do:** Explain step by step what happens when two people try to borrow the last unit at the same time.
+- **How it helped:** It traced the request through `loans.js` and showed that checking for a free unit and taking it happen in one atomic MongoDB update, so the second person gets a 409. It also pointed out that a server crash between claiming a unit and saving the loan leaves the count one too high.
+- **How it was verified:** The explanation was compared with the source using Claude Code. Removing the `$expr` condition made the ten simultaneous requests test fail, and restoring it made the test pass.
+- **Outcome:** No code change was needed. The crash case was missing from the known limitations, so it was added.
+
+### Code0 task 2: Testing duplicate names
+
+- **What I asked Code0 to do:** Write a test showing that renaming an item to a name already in use returns 409 and changes neither item.
+- **How it helped:** It wrote the test and also changed the quantity in the same request, so a partly saved edit would be caught.
+- **How it was verified:** I ran the full test suite. With Claude Code, the unique index was then removed from `Item.js`, which made the new test fail, and restored.
+- **Outcome:** The API already behaved correctly, and this rule is now covered by a test.
+
+### Code0 task 3: Paging through returned loans
+
+- **What I asked Code0 to do:** Replace the fixed limit of 200 returned loans with paging and a "Load more" button, with validation and tests.
+- **How it helped:** It wrote a plan for approval, then changed the API, the React interface and the tests. It ordered loans returned at the same moment by id, so none are repeated or skipped between pages.
+- **How it was verified:** Reviewing the change with Claude Code showed that two agreed points were missing. The button was not disabled while loading, and clicking it during a reload could skip a page. I sent both back to Code0, which fixed them. The button was then tested in a browser with 450 sample loans, including a double click and switching tabs while a page was loading.
+- **Outcome:** Older returned loans can now be reached, and all 12 tests pass.
