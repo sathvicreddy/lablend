@@ -106,6 +106,17 @@ test('an item with nothing on loan can be deleted', async () => {
   assert.equal((await call('DELETE', `/items/${item._id}`)).status, 404);
 });
 
+test('renaming an item to a name already in use changes neither item', async () => {
+  await addItem(1, 'Drill');
+  const saw = await addItem(2, 'Saw');
+  const original = await Item.find().sort('_id').lean();
+
+  const res = await call('PUT', `/items/${saw._id}`, { name: 'Drill', total: 5 });
+  assert.equal(res.status, 409);
+  assert.match(res.body.error, /already exists/);
+  assert.deepEqual(await Item.find().sort('_id').lean(), original);
+});
+
 test('overdue lists only late loans that are still out', async () => {
   const item = await addItem(5);
   await call('POST', '/loans', loanFor(item));
