@@ -1,0 +1,50 @@
+:root {
+  --ink: #17252b;
+  --muted: #55666e;
+  --line: #d5dee1;
+  --accent: #0b6170;
+  --late: #a8321e;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: #f3f6f7;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0 auto; padding: 2rem 1.25rem; max-width: 72rem; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 2rem; line-height: 1.2; }
+h2 { font-size: 1.25rem; }
+header { margin-bottom: 1.5rem; }
+header p, .muted { color: var(--muted); }
+
+main { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 60rem) { main { grid-template-columns: 1fr 1fr; } }
+
+section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; min-width: 0; }
+.section-head { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; padding: 0.85rem 0; border-top: 1px solid var(--line); }
+.rows li:first-child { border-top: 0; }
+.rows li > div:first-child { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.rows span { display: block; font-size: 0.9rem; }
+.late { color: var(--late); font-weight: 600; }
+.empty { padding: 1.5rem 0; color: var(--muted); }
+.actions, .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+button, input { font: inherit; color: inherit; border: 1px solid #8a9aa1; border-radius: 6px; background: #fff; padding: 0.4rem 0.75rem; }
+button { cursor: pointer; }
+button:hover:enabled { border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.primary, button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover:enabled, button[aria-pressed='true']:hover { background: #084a56; color: #fff; }
+:focus-visible { outline: 3px solid #e0912f; outline-offset: 2px; }
+a { color: var(--accent); }
+input { width: 100%; }
+
+.error { background: #fbeae6; color: var(--late); border-radius: 6px; padding: 0.6rem 0.85rem; margin-bottom: 1rem; }
+
+dialog { border: 0; border-radius: 10px; padding: 1.5rem; width: min(26rem, calc(100vw - 2rem)); color: inherit; }
+dialog::backdrop { background: rgb(23 37 43 / 0.5); }
+dialog label { display: block; margin: 1rem 0; }
+dialog .actions { justify-content: flex-end; }
