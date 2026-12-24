@@ -132,6 +132,28 @@ test('overdue lists only late loans that are still out', async () => {
   assert.equal((await call('GET', '/loans?status=active')).body.length, 2);
 });
 
+test('loans returned at the same moment are paged without repeats or gaps', async () => {
+  const loan = { ...loanFor({ _id: new mongoose.Types.ObjectId() }), returnedAt: new Date() };
+  const { insertedIds } = await Loan.collection.insertMany(Array.from({ length: 201 }, () => ({ ...loan })));
+  const newestFirst = Object.values(insertedIds).map(String).sort().reverse();
+  const idsOn = async (query) =>
+    (await call('GET', `/loans?status=returned${query}`)).body.map((l) => l._id);
+
+  const first = await idsOn('&page=1');
+  assert.equal(first.length, 200);
+  assert.deepEqual([...first, ...(await idsOn('&page=2'))], newestFirst);
+  assert.deepEqual(await idsOn(''), first);
+  assert.deepEqual(await idsOn('&page=3'), []);
+});
+
+test('a bad page is rejected with a readable message', async () => {
+  for (const page of ['', '0', '-1', '1.5', 'abc', '9'.repeat(20), '1&page=2']) {
+    const res = await call('GET', `/loans?status=returned&page=${page}`);
+    assert.equal(res.status, 400, page);
+    assert.match(res.body.error, /Page must be a whole number/);
+  }
+});
+
 test('bad item input is rejected with a readable message', async () => {
   await addItem(1, 'Drill');
   const cases = [

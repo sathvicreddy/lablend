@@ -4,9 +4,14 @@ import FormDialog from './FormDialog.jsx';
 import Inventory from './Inventory.jsx';
 import Loans from './Loans.jsx';
 
+const PAGE_SIZE = 200; // Keep in step with server/src/routes/loans.js.
+
 export default function App() {
   const [items, setItems] = useState(null);
   const [loans, setLoans] = useState([]);
+  // The next page of returned loans, or null when there are no more or the list is reloading.
+  const [nextPage, setNextPage] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [status, setStatus] = useState('active');
   const [error, setError] = useState('');
   // Which dialog is open: null, { type: 'item', item? } or { type: 'lend', item }.
@@ -15,12 +20,15 @@ export default function App() {
 
   const load = useCallback(async () => {
     const thisLoad = ++latestLoad.current;
+    setNextPage(null);
+    setLoadingMore(false);
     try {
       const [newItems, newLoans] = await Promise.all([api('/items'), api(`/loans?status=${status}`)]);
       // Switching tabs quickly can make an older, slower answer arrive last. Ignore it.
       if (thisLoad !== latestLoad.current) return;
       setItems(newItems);
       setLoans(newLoans);
+      setNextPage(status === 'returned' && newLoans.length === PAGE_SIZE ? 2 : null);
       setError('');
     } catch (err) {
       if (thisLoad === latestLoad.current) setError(err.message);
@@ -30,6 +38,28 @@ export default function App() {
   useEffect(() => {
     load();
   }, [load]);
+
+  async function loadMore() {
+    // Only read here: a refresh or tab switch that starts meanwhile makes this answer stale.
+    const thisLoad = latestLoad.current;
+    setLoadingMore(true);
+    try {
+      const older = await api(`/loans?status=returned&page=${nextPage}`);
+      if (thisLoad !== latestLoad.current) return;
+      // A loan returned since the last page moves older ones down, so some may already be shown.
+      setLoans((shown) => {
+        const ids = new Set(shown.map((loan) => loan._id));
+        return [...shown, ...older.filter((loan) => !ids.has(loan._id))];
+      });
+      setNextPage(older.length === PAGE_SIZE ? nextPage + 1 : null);
+      setError('');
+    } catch (err) {
+      if (thisLoad === latestLoad.current) setError(err.message);
+    } finally {
+      // An ignored request must not re-enable the button while a newer one is running.
+      if (thisLoad === latestLoad.current) setLoadingMore(false);
+    }
+  }
 
   const closeDialog = () => setDialog(null);
 
@@ -89,6 +119,8 @@ export default function App() {
             loans={loans}
             status={status}
             onStatusChange={setStatus}
+            onLoadMore={status === 'returned' && nextPage ? loadMore : null}
+            loadingMore={loadingMore}
             onReturn={(loan) => run(`/loans/${loan._id}/return`, { method: 'POST' })}
           />
         </main>

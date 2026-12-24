@@ -56,7 +56,7 @@ server/test/       API tests
 | POST | `/api/items` | Add an item: `name`, `total` |
 | PUT | `/api/items/:id` | Change `name` and `total` |
 | DELETE | `/api/items/:id` | Delete an item with nothing on loan |
-| GET | `/api/loans?status=` | List `active` (default), `overdue` or `returned` loans |
+| GET | `/api/loans?status=` | List `active` (default), `overdue` or `returned` loans. `returned` comes newest first, 200 at a time: add `&page=2` for older ones |
 | POST | `/api/loans` | Lend: `item`, `borrowerName`, `borrowerEmail`, `dueDate` (YYYY-MM-DD) |
 | POST | `/api/loans/:id/return` | Mark a loan returned |
 
@@ -92,13 +92,12 @@ Then open http://localhost:5173.
 npm test
 ```
 
-The tests call the real API against a separate `lablend_test` database, which is wiped on every run. They cover lending and returning, ten simultaneous requests for three units, a failed save giving the unit back, the delete and quantity rules, overdue loans, and invalid input.
+The tests call the real API against a separate `lablend_test` database, which is wiped on every run. They cover lending and returning, ten simultaneous requests for three units, a failed save giving the unit back, the delete and quantity rules, overdue loans, paging through returned loans, and invalid input.
 
 ## Known limitations
 
 - There is no login, so the API only accepts connections from the same machine.
 - Returning an item updates the loan and then the item count. A server crash between the two would leave the count one too high. A MongoDB transaction would fix this but needs a replica set.
-- The returned view shows the latest 200 loans.
 - "Today" is the server's date, so the server should run in the lab's time zone.
 - The React interface was checked by hand. It has no automated tests.
 

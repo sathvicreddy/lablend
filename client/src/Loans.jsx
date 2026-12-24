@@ -8,7 +8,7 @@ const EMPTY = {
 // Due dates are plain YYYY-MM-DD strings. Adding a time makes the browser read them as local dates.
 const showDueDate = (date) => new Date(`${date}T00:00`).toLocaleDateString();
 
-export default function Loans({ loans, status, onStatusChange, onReturn }) {
+export default function Loans({ loans, status, onStatusChange, onLoadMore, loadingMore, onReturn }) {
   return (
     <section aria-labelledby="loans-title">
       <div className="section-head">
@@ -51,6 +51,11 @@ export default function Loans({ loans, status, onStatusChange, onReturn }) {
             </li>
           ))}
         </ul>
+      )}
+      {onLoadMore && (
+        <button onClick={onLoadMore} disabled={loadingMore}>
+          Load more
+        </button>
       )}
     </section>
   );

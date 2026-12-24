@@ -4,14 +4,22 @@ import Loan, { today } from '../models/Loan.js';
 import { httpError } from '../errors.js';
 
 const router = Router();
+const PAGE_SIZE = 200; // Keep in step with client/src/App.jsx.
 
 router.get('/', async (req, res) => {
-  const { status = 'active' } = req.query;
-  // shortcut: newest 200 returned loans only, add paging when someone needs older history.
+  const { status = 'active', page = '1' } = req.query;
+  if (!/^[1-9]\d{0,5}$/.test(page)) {
+    throw httpError(400, 'Page must be a whole number from 1 to 999999');
+  }
   const queries = {
     active: () => Loan.find({ returnedAt: null }).sort('dueDate'),
     overdue: () => Loan.find({ returnedAt: null, dueDate: { $lt: today() } }).sort('dueDate'),
-    returned: () => Loan.find({ returnedAt: { $ne: null } }).sort('-returnedAt').limit(200),
+    // _id breaks ties, so loans returned at the same moment keep one order across pages.
+    returned: () =>
+      Loan.find({ returnedAt: { $ne: null } })
+        .sort('-returnedAt -_id')
+        .skip((page - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE),
   };
   if (!Object.hasOwn(queries, status)) {
     throw httpError(400, 'Status must be active, overdue or returned');
